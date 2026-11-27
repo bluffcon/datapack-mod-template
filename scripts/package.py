@@ -403,7 +403,7 @@ def main() -> None:
         loaders_pack = ["datapack", "minecraft"]
 
     tag_to_channel = {"a": "alpha", "b": "beta", "r": "release", "h": "release"}
-    channel = mr.get("channel") or tag_to_channel.get(coax_tag, "release")
+    channel = tag_to_channel.get(coax_tag, "release")
 
     write_github_output(
         version=pack_version,

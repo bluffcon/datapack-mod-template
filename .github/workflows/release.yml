@@ -87,6 +87,7 @@ jobs:
           file-types: ${{ steps.pkg.outputs.file_types }}
           dependencies: ${{ steps.pkg.outputs.dependencies }}
           channel: ${{ steps.pkg.outputs.channel }}
+          environment: ${{ steps.pkg.outputs.environment }}
 
       - name: Publish mod jar to Modrinth
         uses: cloudnode-pro/modrinth-publish@v2
@@ -100,3 +101,4 @@ jobs:
           files: ${{ steps.pkg.outputs.jar }}
           dependencies: ${{ steps.pkg.outputs.dependencies }}
           channel: ${{ steps.pkg.outputs.channel }}
+          environment: ${{ steps.pkg.outputs.environment }}
