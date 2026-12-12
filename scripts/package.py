@@ -111,19 +111,29 @@ def should_skip(name: str) -> bool:
     return any(name.startswith(p) for p in SKIP_PREFIXES)
 
 
-def zip_paths(out: Path, root: Path, include: list[str]) -> None:
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
-        for rel in include:
-            src = root / rel
-            if not src.exists():
-                continue
-            if src.is_file():
-                zf.write(src, rel)
-                continue
-            for file in src.rglob("*"):
-                if file.is_file():
-                    zf.write(file, file.relative_to(root).as_posix())
+def zip_paths(
+        out: Path,
+        root: Path,
+        include: list[str],
+        rename: dict[str, str] | None = None,
+    ) -> None:
+        rename = rename or {}
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+            for rel in include:
+                src = root / rel
+                if not src.exists():
+                    continue
+                dest = rename.get(rel, rel)
+                if src.is_file():
+                    zf.write(src, dest)
+                    continue
+                for file in src.rglob("*"):
+                    if file.is_file():
+                        child = file.relative_to(root).as_posix()
+                        if dest != rel:
+                            child = dest + child[len(rel):]
+                        zf.write(file, child)
 
 
 def write_github_output(**kwargs: str) -> None:
@@ -334,6 +344,7 @@ def main() -> None:
     rp_zip = dist / f"{base}-resources.zip"
     jar = dist / f"{base}.jar"
 
+    
     zip_paths(
         datapack_zip,
         stage,
@@ -343,7 +354,18 @@ def main() -> None:
     has_assets = (stage / "assets").exists()
     rp_present = bool(rp.get("present", has_assets))
     if rp_present and has_assets:
-        zip_paths(rp_zip, stage, ["pack.mcmeta", "pack.png", icon, "assets"])
+        if (stage / "resource_pack.mcmeta").is_file():
+            rp_mcmeta_src = "resource_pack.mcmeta"
+            rp_rename = {"resource_pack.mcmeta": "pack.mcmeta"}
+        else:
+            rp_mcmeta_src = "pack.mcmeta"
+            rp_rename = None
+        zip_paths(
+            rp_zip,
+            stage,
+            [rp_mcmeta_src, "pack.png", icon, "assets"],
+            rename=rp_rename,
+        )
     else:
         rp_zip = None
 
